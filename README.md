@@ -24,6 +24,7 @@ Inside the resource group:
 - **Storage Account** that backs the Functions host runtime and also holds the Function deployment package in an `app-package` blob container.
 - **App Service Plan** (FC1 Flex Consumption) and **Function App** (Linux, Node.js 22, public network access disabled, 512 MB instance) running the log forwarder.
 - **User-assigned managed identity** plus a one-shot **deployment script** (Azure CLI in a transient ACI) that downloads the pinned release zip from GitHub and uploads it to the `app-package` container as `released-package.zip` (the blob name Flex Consumption's direct-blob deployment mode looks for).
+- A second **deployment script** that syncs the Function App's triggers once its role assignments exist. Azure's own sync when the app is created can't read the package yet, so without it the Event Hub trigger isn't registered and the app never starts.
 
 For subscription-level deployments, three additional resources are created at subscription scope:
 
@@ -41,6 +42,7 @@ For subscription-level deployments, three additional resources are created at su
 | Function MI | Storage Blob Data Owner, Storage Queue Data Contributor, Storage Account Contributor | Function's storage account | Functions host internals (leases, key rotation, internal queues) plus reading the deployment package from the `app-package` container |
 | Function MI | Reader | Subscription / RG | `subscriptions.list()` for subscription-name enrichment |
 | Deployment-script MI | Storage Blob Data Contributor | Function's storage account | Upload `released-package.zip` into the `app-package` container during deployment (one-shot) |
+| Deployment-script MI | Website Contributor | Function App | Sync the Function App's triggers after deployment |
 
 Better Stack itself authenticates from outside your tenant via a multi-tenant app and client secret kept in Better Stack infrastructure. No Better Stack credentials are stored in your tenant.
 
